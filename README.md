@@ -54,16 +54,22 @@ preset, fine-tuned at a learning rate of 3e-5.
 Star ratings collapse to two classes cleanly and to five classes badly. That gap is the
 main quantitative result.
 
-| Task | Best configuration | Result |
-|---|---|---|
-| Binary | RoBERTa, balanced, scaled dataset | **macro F1 89.8%**, precision and recall above 90% on both classes |
-| 5-class | scaled dataset | **61.5%** accuracy |
-| 5-class | base configurations | 43% to 52.7% accuracy |
+Test accuracy on the original 10,000-review sample without balancing, and on the larger
+balanced sets:
 
-> **Read the dataset column before quoting a number.** The 89.8% is on the balanced
-> multi-million-review set, not on the 10,000-review sample the project starts from. On
-> the small set the same task lands far lower. The numbers are not comparable across
-> scales and the report keeps them separate.
+| Architecture | Binary, 10k sample | Binary, large balanced set | 5-class, 10k sample | 5-class, large balanced set |
+|---|---|---|---|---|
+| **SimpleRNN** | 76.2% | 89.8% (3M reviews) | 34% | 45% (3M reviews) |
+| **LSTM** | 81.8% | 90% (3M reviews) | 43% | **61.5%** (3M reviews) |
+| **RoBERTa** | 84.3% | **91.7%** (500k reviews) | 52.7% | not run |
+
+Macro F1 on the large balanced binary sets is 0.898 for the RNN, 0.899 for the LSTM and
+above 0.91 for RoBERTa.
+
+> **Check the dataset size before quoting a number.** RoBERTa got the best binary result
+> with a sixth of the reviews that the RNN and the LSTM were trained on. The best 5-class
+> result belongs to the LSTM, and RoBERTa was not trained at that scale on that task. The
+> numbers are not comparable across scales and the report keeps them separate.
 
 ## Method
 
