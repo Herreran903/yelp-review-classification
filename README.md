@@ -7,14 +7,14 @@ Individual work, July 2025.
 [![Python](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras-FF6F00.svg?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
 [![KerasHub](https://img.shields.io/badge/KerasHub-RoBERTa-D00000.svg?logo=keras&logoColor=white)](https://keras.io/keras_hub/)
-[![Report](https://img.shields.io/badge/report-37%20pages-success.svg)](report/informe-final.pdf)
+[![Report](https://img.shields.io/badge/report-42%20pages-success.svg)](report/informe-final.pdf)
 
 The task is predicting a Yelp review's star rating from its text, framed two ways: as
 binary sentiment and as 5-class rating. Four architectures were trained on both, under
 three different treatments of class imbalance.
 
 **The full write-up, with every confusion matrix and learning curve, is in
-[`report/informe-final.pdf`](report/informe-final.pdf) (Spanish, 37 pages).**
+[`report/informe-final.pdf`](report/informe-final.pdf) (Spanish, 42 pages).**
 
 ## The finding worth reading
 
