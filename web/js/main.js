@@ -1,5 +1,4 @@
 import { estrellas, partir, revolver } from "./red.js";
-import { MUESTRA } from "./muestra.js";
 import { TEXTOS, guardarIdioma, idiomaInicial } from "./textos.js";
 
 const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
@@ -10,7 +9,7 @@ const cuelga = $(".cuelga"), hoja = $("#resena"), dice = $("#dice"), mias = $("#
 const espera = (ms) => new Promise((r) => setTimeout(r, quieto ? 0 : ms));
 
 let T = TEXTOS[idiomaInicial()], idioma = idiomaInicial(), cual = 0, propia = false, apuesta = 0, turno = 0, aviso = () => T.pregunta;
-let datos = MUESTRA, obrero = null;
+let datos = null, obrero = null;
 const pendientes = new Map();
 
 const pinta = (caja, n) => [...caja.children].forEach((e, i) => e.classList.toggle("si", i < n));
@@ -18,7 +17,7 @@ const avisar = (f) => { aviso = f; dice.textContent = f(); };
 
 function comandas() {
   cuelga.innerHTML = REDES.map((red, k) => {
-    const m = datos.medidas[red], filas = m ? [[T.buena, m.buena], [T.exacta, m.exacta]].map(([a, b]) => `<dt>${a}</dt><dd>${b}%</dd>`).join("") : `<dt>${T.memoria}</dt>`;
+    const m = datos.medidas[red], filas = [[T.buena, m.buena], [T.exacta, m.exacta]].map(([a, b]) => `<dt>${a}</dt><dd>${b}%</dd>`).join("");
     return `<article class="comanda" style="--giro:${GIROS[k]};--tarda:${k * 0.09}s"><header><h2>${red}</h2><span>${T.notas[red]}</span></header><div class="lee"></div><div class="total"><b>${T.total}</b><div class="estrellas" role="img">${`<span>${ESTRELLA}</span>`.repeat(5)}</div></div><dl>${filas}</dl></article>`;
   }).join("");
 }
@@ -50,8 +49,6 @@ function leerEnObrero(texto) {
 }
 async function buscarLectura(texto) {
   const ejemplo = propia ? null : datos.ejemplos[cual];
-  if (ejemplo?.lectura) return { ...ejemplo.lectura, RoBERTa: ejemplo.RoBERTa, conoce: 1 };
-  if (!obrero) return null;
   const l = await leerEnObrero(texto), pasar = ({ notas, memoria }) => ({ estrellas: notas.map(estrellas), memoria });
   return { MLP: pasar(l.MLP), RNN: pasar(l.RNN), LSTM: pasar(l.LSTM), RoBERTa: ejemplo?.RoBERTa, conoce: l.conoce };
 }
@@ -78,7 +75,7 @@ function avanzar(lectura, p) {
     const una = lectura[REDES[k]];
     if (!una) return;
     const letras = $$("i", comanda);
-    for (let i = 0; i <= p; i++) letras[i].style.opacity = una.memoria ? Math.max(0.09, una.memoria[p][i]) : 1;
+    for (let i = 0; i <= p; i++) letras[i].style.opacity = una.memoria ? 0.14 + 0.86 * Math.sqrt(una.memoria[p][i]) : 1;
     const nota = una.estrellas[p], caja = $(".total .estrellas", comanda);
     pinta(caja, nota); caja.ariaLabel = T.estrella(nota || 1);
   });
@@ -86,13 +83,13 @@ function avanzar(lectura, p) {
 
 async function pedir({ callado = false } = {}) {
   const texto = hoja.value.trim(), palabras = partir(texto), v = ++turno, puesta = apuesta;
+  if (!datos) return;
   if (!palabras.length) { hoja.focus(); return; }
   if (!callado) { sonar(); timbre.classList.remove("suena"); void timbre.offsetWidth; timbre.classList.add("suena"); }
   avisar(() => T.pregunta); ultima = null;
   const lectura = await buscarLectura(texto);
   if (v !== turno) return;
   comandas();
-  if (!lectura) return;
   escribir(palabras, lectura);
   $$(".comanda").forEach((c) => c.classList.add("sale"));
   await espera(720);
@@ -123,7 +120,7 @@ function traducir() {
   [...mias.children].forEach((b, i) => (b.ariaLabel = T.estrella(i + 1)));
   $$(".comanda").forEach((c, k) => {
     $("header span", c).textContent = T.notas[REDES[k]];
-    const dt = $$("dt", c); if (dt.length > 1) [dt[0].textContent, dt[1].textContent] = [T.buena, T.exacta]; else dt[0].textContent = T.memoria;
+    const dt = $$("dt", c); [dt[0].textContent, dt[1].textContent] = [T.buena, T.exacta];
     const p = $(".lee p", c); if (p) p.textContent = T.pesada;
   });
 }
@@ -135,16 +132,17 @@ for (let i = 1; i <= 5; i++) {
   mias.append(b);
 }
 timbre.onclick = () => { if (!apuesta) pinta(mias, 0); pedir(); };
-$(".otra").onclick = () => { cual = (cual + 1) % datos.ejemplos.length; ponerEjemplo(); pedir({ callado: true }); };
+$(".otra").onclick = () => { if (!datos) return; cual = (cual + 1) % datos.ejemplos.length; ponerEjemplo(); pedir({ callado: true }); };
 hoja.oninput = () => { if (!propia) { propia = true; apuesta = 0; pinta(mias, 0); avisar(() => T.pregunta); } };
 hoja.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); timbre.click(); } };
 $$("[data-idioma]").forEach((b) => (b.onclick = () => { idioma = b.dataset.idioma; guardarIdioma(idioma); traducir(); }));
 new ResizeObserver(() => { ajustar(); if (ultima?.RoBERTa) { const papel = $$(".lee")[3]; marcar(papel, ultima.RoBERTa); $("svg", papel).classList.add("ya"); } }).observe(cuelga);
 
-const ejemplos = await fetch("redes/ejemplos.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
-if (ejemplos) {
-  datos = ejemplos;
+const falla = () => avisar(() => T.falla);
+datos = await fetch("redes/ejemplos.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+if (datos) {
   obrero = new Worker(new URL("obrero.js", import.meta.url), { type: "module" });
-  obrero.onmessage = ({ data }) => { pendientes.get(data.turno)?.(data.lectura); pendientes.delete(data.turno); };
-}
-comandas(); ponerEjemplo(); traducir(); pedir({ callado: true });
+  obrero.onmessage = ({ data }) => { if (data.falla) return falla(); pendientes.get(data.turno)?.(data.lectura); pendientes.delete(data.turno); };
+  obrero.onerror = falla;
+  comandas(); ponerEjemplo(); traducir(); pedir({ callado: true });
+} else { traducir(); falla(); }

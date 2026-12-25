@@ -24,6 +24,15 @@ class Memoria(nn.Module):
         self.palabras = nn.Embedding(vocabulario, ancho, padding_idx=0)
         self.lee = (nn.RNN if tipo == "rnn" else nn.LSTM)(ancho, estado, batch_first=True)
         self.norma, self.salida, self.apagar = nn.LayerNorm(estado), nn.Linear(estado, 5), nn.Dropout(0.3)
+        # Arranque de Keras, que es el que usaron las redes del informe.
+        for nombre, p in self.lee.named_parameters():
+            for bloque in p.data.chunk(p.shape[0] // estado):
+                if p.ndim == 1:
+                    bloque.zero_()
+                else:
+                    (nn.init.orthogonal_ if "hh" in nombre else nn.init.xavier_uniform_)(bloque)
+        if tipo == "lstm":
+            self.lee.bias_ih_l0.data[estado : 2 * estado] = 1.0  # al comienzo no olvida
 
     def forward(self, x, largos):
         estados, _ = self.lee(self.apagar(self.palabras(x)))

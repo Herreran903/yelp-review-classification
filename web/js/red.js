@@ -98,14 +98,17 @@ export function revolver(n) {
   return a;
 }
 
+// El vocabulario va de la palabra más usada a la menos usada. Si pocas están entre las primeras, el texto no está en inglés.
+const USUALES = 5000;
+
 export function crearLector(ficha, bytes) {
   const redes = abrirPesos(ficha, bytes), indice = new Map(ficha.palabras.map((p, i) => [p, i]));
   return (texto) => {
     const palabras = partir(texto), sueltas = palabras.map(limpiar), grupos = sueltas.map((g) => g.map((p) => indice.get(p) ?? 1));
-    const todas = sueltas.flat(), raras = todas.filter((p) => !indice.has(p)).length;
+    const todas = sueltas.flat(), usuales = todas.filter((p) => indice.get(p) < USUALES).length;
     const orden = revolver(palabras.length);
     return {
-      palabras, orden, conoce: todas.length ? 1 - raras / todas.length : 0,
+      palabras, orden, conoce: todas.length ? usuales / todas.length : 0,
       MLP: promediar(redes.mlp, orden.map((i) => grupos[i])),
       RNN: leer("rnn", redes.rnn, grupos),
       LSTM: leer("lstm", redes.lstm, grupos),

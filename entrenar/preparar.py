@@ -23,6 +23,9 @@ def preparar(df, vocabulario=20000, por_nota=None, prueba=0.1, semilla=42, proce
     """df trae las columnas texto y nota (1 a 5)."""
     df = df.dropna()
     df = df.assign(texto=df.texto.astype(str).str.replace(r"<[^>]+>", " ", regex=True).str.split().str.join(" ")).drop_duplicates("texto")
+    # Muchas reseñas se repiten casi iguales en varios productos. Se queda una por comienzo.
+    comienzo = df.texto.str.slice(0, 200).str.lower().str.replace(r"[^a-z0-9]+", "", regex=True).str.slice(0, 50)
+    df = df[~comienzo.duplicated()]
     menos = int(df.nota.value_counts().min())
     n = min(menos, por_nota or menos)
     df = df.groupby("nota", group_keys=False).sample(n=n, random_state=semilla).sample(frac=1, random_state=semilla).reset_index(drop=True)

@@ -1,6 +1,6 @@
 """Ajusta RoBERTa con las mismas reseñas y mide sus aciertos en la misma prueba.
 
-python roberta.py <datos.npz> <carpeta con roberta-base> <salida> [--resenas 60000] [--vueltas 2]
+python roberta.py <datos.npz> <carpeta con roberta-base> <salida> [--resenas 60000, todas si no se dice] [--vueltas 2]
 """
 import argparse
 import json
@@ -33,7 +33,7 @@ def medir(red, leer, textos, y, largo, aparato, tam=128):
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("datos"); a.add_argument("base"); a.add_argument("salida")
-    a.add_argument("--resenas", type=int, default=60000); a.add_argument("--vueltas", type=int, default=2); a.add_argument("--largo", type=int, default=160); a.add_argument("--tam", type=int, default=32)
+    a.add_argument("--resenas", type=int); a.add_argument("--vueltas", type=int, default=2); a.add_argument("--largo", type=int, default=192); a.add_argument("--tam", type=int, default=32)
     o = a.parse_args()
     aparato = "cuda" if torch.cuda.is_available() else "cpu"
     z, textos = np.load(o.datos), json.loads(Path(o.datos).with_suffix(".textos.json").read_text(encoding="utf-8"))

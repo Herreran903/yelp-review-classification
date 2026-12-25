@@ -16,6 +16,53 @@ three different treatments of class imbalance.
 **The full write-up, with every confusion matrix and learning curve, is in
 [`report/informe-final.pdf`](report/informe-final.pdf) (Spanish, 42 pages).**
 
+## The page
+
+`web/` is a restaurant kitchen. A review goes in, and each network hangs a ticket with the
+way it read the text and the stars it would give.
+
+![Four tickets, one per network, above the review](docs/kitchen.jpg)
+
+- **MLP** averages the words, so its ticket shows them shuffled.
+- **RNN** and **LSTM** run in the browser, one word at a time. A word fades as the network
+  forgets it. The fading is measured by reading the review again without that word and
+  comparing the state of the network.
+- **RoBERTa** is too large for the browser. Its answers to the example reviews were recorded.
+  The circled words are the ones that change the answer most when hidden, and the lines
+  join the pairs with the most attention between them.
+
+The networks on the page are not the ones from the report, whose weights were not kept.
+The first three are smaller, and all four were trained with 82,685 Amazon food reviews,
+balanced across the five ratings. Yelp does not allow its reviews to be displayed, so the page uses a set marked as public
+domain (CC0) instead. Accuracy on 10,335 reviews left out of training:
+
+| | Good or bad | Exact stars |
+|---|---|---|
+| **MLP** | 81.4% | 47.6% |
+| **RNN** | 78.4% | 39.3% |
+| **LSTM** | 83.7% | 51.5% |
+| **RoBERTa** | 91.0% | 62.8% |
+
+Good means four or five stars, as in the report. These figures and the ones from the report
+below come from different reviews and different sizes, so they are not comparable.
+
+```bash
+cd web
+npm start   # http://localhost:3176, only needs Node
+npm test    # compares the browser networks with PyTorch
+```
+
+`entrenar/` holds the training code. It needs PyTorch, transformers, pandas and the
+[reviews](https://huggingface.co/datasets/jhan21/amazon-food-reviews-dataset).
+
+```bash
+cd entrenar
+python preparar.py Reviews.csv food.npz
+python entrenar.py food.npz out
+python roberta.py food.npz roberta-base out/roberta
+python grabar.py out/medidas.json out/roberta ejemplos.json ../web/redes/ejemplos.json
+```
+
 ## The finding worth reading
 
 Class weighting did not work.
@@ -102,6 +149,8 @@ notebooks/
   03-transformer-roberta.ipynb  RoBERTa fine-tuning through KerasHub
 report/
   informe-final.pdf             the full write-up
+web/                            the page, with the small networks in web/redes
+entrenar/                       training code for the networks of the page
 ```
 
 The notebooks were written for Colab: they install their own dependencies, pull the
